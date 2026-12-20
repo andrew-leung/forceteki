@@ -42,7 +42,7 @@ Don't use the merge button: it would merge instead of replacing the stack. Promo
 - Actions are enabled. forceteki's own workflows (`pullrequest.yml`, `update-cache.yml`) are disabled here, because they expect upstream's setup.
 - Settings → Actions → General: "Allow GitHub Actions to create and approve pull requests" is on.
 - Issues are enabled.
-- **Optional secret `SYNC_TOKEN`:** a fine-grained token for this repository with read/write on Contents, Pull requests, Issues and Workflows. GitHub refuses pushes from the default Actions token when they change `.github/workflows` files, which happens whenever upstream edits its CI. Without this secret, such a sync fails and opens an issue.
+- **Secret `SYNC_DEPLOY_KEY`:** the private half of this repository's write deploy key "upstream sync". The workflows push with it, because GitHub refuses pushes from the default Actions token that change `.github/workflows` files, and upstream changes those whenever it edits its CI. To rotate it: generate a new ed25519 key, replace the deploy key (write access) and the secret, and delete the old key.
 
 ## Testing the automation
 

@@ -34,7 +34,9 @@ jobs:
           ref: swu
           path: engine
           fetch-depth: 0
-          token: ${{ secrets.SYNC_TOKEN || github.token }}
+          # Pushes go over SSH with a write deploy key: GitHub refuses pushes from
+          # the default token that change .github/workflows files. See README.md.
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
 
       - name: Promote
         working-directory: engine

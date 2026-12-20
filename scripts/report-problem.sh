@@ -31,7 +31,7 @@ gh workflow run promote.yml -R $GH_REPO -f branch=sync/$short
 TEXT
 )
 else
-  reason="A step failed (tests, install or a push) while syncing to upstream \`$short\`. See the run log. If a push was refused for changing \`.github/workflows\` files, add the \`SYNC_TOKEN\` secret described in the README."
+  reason="A step failed (tests, install or a push) while syncing to upstream \`$short\`. See the run log. If a push was refused for changing \`.github/workflows\` files, check the \`SYNC_DEPLOY_KEY\` secret described in the README."
 fi
 
 body="$reason

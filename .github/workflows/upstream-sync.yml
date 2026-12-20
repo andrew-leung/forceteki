@@ -24,9 +24,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:
-      # SYNC_TOKEN is optional: the default token can't push commits that change
-      # upstream's .github/workflows files. See README.md.
-      GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+      GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
@@ -42,7 +40,9 @@ jobs:
           ref: swu
           path: engine
           fetch-depth: 0
-          token: ${{ secrets.SYNC_TOKEN || github.token }}
+          # Pushes go over SSH with a write deploy key: GitHub refuses pushes from
+          # the default token that change .github/workflows files. See README.md.
+          ssh-key: ${{ secrets.SYNC_DEPLOY_KEY }}
 
       - name: Rebase swu onto upstream
         id: sync
