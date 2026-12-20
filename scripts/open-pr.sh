@@ -20,7 +20,7 @@ Rebases \`swu\` onto upstream \`${UPSTREAM_SHA:0:12}\`: ${upstream_count} new up
 gh workflow run promote.yml -R $GH_REPO -f branch=$SYNC_BRANCH
 \`\`\`
 
-That archives the current \`swu\` head under a tag, so pinned commits stay fetchable, and moves \`swu\` here; this PR then shows as merged. Then bump the engine submodule where it is consumed.
+That archives the current \`swu\` head under a tag, so pinned commits stay fetchable, and moves \`swu\` here; this PR then shows as merged. Then bump the pinned engine commit where it is consumed.
 
 ### Upstream commits
 $(git log --format='- %h %s' "$BASE_SHA..$UPSTREAM_SHA" | head -50)
