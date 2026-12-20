@@ -1,0 +1,115 @@
+name: Upstream sync
+
+# Fast-forwards main to upstream, rebases the swu patch branch onto it, runs
+# forceteki's tests on the result, then opens a PR into swu. Anything that needs a
+# human (conflict, failing tests, a diverged main) opens or updates an issue.
+# See README.md.
+
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      # SYNC_TOKEN is optional: the default token can't push commits that change
+      # upstream's .github/workflows files. See README.md.
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Check out automation (ci branch)
+        uses: actions/checkout@v7
+        with:
+          path: ci
+          persist-credentials: false
+
+      - name: Check out swu
+        uses: actions/checkout@v7
+        with:
+          ref: swu
+          path: engine
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Rebase swu onto upstream
+        id: sync
+        working-directory: engine
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ../ci/scripts/sync.sh
+
+      - name: Fast-forward main to upstream
+        if: steps.sync.outputs.main_status == 'ff'
+        working-directory: engine
+        env:
+          UPSTREAM_SHA: ${{ steps.sync.outputs.upstream_sha }}
+        run: git push origin "$UPSTREAM_SHA:refs/heads/main"
+
+      - name: Set up Node (the engine's pinned version)
+        if: steps.sync.outputs.swu_status == 'rebased'
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: engine/.tool-versions
+          cache: npm
+          cache-dependency-path: engine/package-lock.json
+
+      - name: Install
+        if: steps.sync.outputs.swu_status == 'rebased'
+        working-directory: engine
+        run: npm ci --no-audit --no-fund
+
+      - name: Cache card data
+        if: steps.sync.outputs.swu_status == 'rebased'
+        id: cards
+        uses: actions/cache@v6
+        with:
+          path: engine/test/json
+          key: card-data-${{ hashFiles('engine/card-data-version.txt', 'engine/scripts/mockdata.js', 'engine/scripts/cardData/**') }}
+
+      - name: Fetch card data
+        if: steps.sync.outputs.swu_status == 'rebased' && steps.cards.outputs.cache-hit != 'true'
+        working-directory: engine
+        run: npm run get-cards
+
+      - name: Test
+        if: steps.sync.outputs.swu_status == 'rebased'
+        working-directory: engine
+        run: npm run test-parallel
+
+      - name: Test in undo mode (snapshot and rollback around every test)
+        if: steps.sync.outputs.swu_status == 'rebased'
+        working-directory: engine
+        run: npm run test-parallel-undo
+
+      - name: Open PR into swu
+        if: steps.sync.outputs.swu_status == 'rebased' && steps.sync.outputs.main_status != 'diverged'
+        working-directory: engine
+        env:
+          SYNC_BRANCH: ${{ steps.sync.outputs.sync_branch }}
+          UPSTREAM_SHA: ${{ steps.sync.outputs.upstream_sha }}
+          BASE_SHA: ${{ steps.sync.outputs.base_sha }}
+        run: ../ci/scripts/open-pr.sh
+
+      - name: Report a problem
+        if: failure() || steps.sync.outputs.swu_status == 'conflict' || steps.sync.outputs.main_status == 'diverged'
+        working-directory: engine
+        env:
+          MAIN_STATUS: ${{ steps.sync.outputs.main_status }}
+          SWU_STATUS: ${{ steps.sync.outputs.swu_status }}
+          UPSTREAM_SHA: ${{ steps.sync.outputs.upstream_sha }}
+          CONFLICT_FILE: ${{ steps.sync.outputs.conflict_file }}
+        run: ../ci/scripts/report-problem.sh

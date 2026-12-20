@@ -1,0 +1,43 @@
+name: Promote sync
+
+# Accepts a sync PR: moves swu to the sync branch, archiving the old swu head under
+# a tag. The sync PR then shows as merged. See README.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Sync branch to promote (sync/<upstream sha>)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: Check out automation (ci branch)
+        uses: actions/checkout@v7
+        with:
+          path: ci
+          persist-credentials: false
+
+      - name: Check out swu
+        uses: actions/checkout@v7
+        with:
+          ref: swu
+          path: engine
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Promote
+        working-directory: engine
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: ../ci/scripts/promote.sh "$BRANCH"
