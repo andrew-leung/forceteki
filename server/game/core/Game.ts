@@ -1357,7 +1357,11 @@ export class Game extends EventEmitter {
      * Sets up Player objects, creates allCards, starts the game pipeline
      */
     public async initialiseAsync(): Promise<void> {
-        await Promise.all(this.getPlayers().map((player) => player.initialiseAsync()));
+        // One player at a time: building decks registers their cards, and run concurrently the order
+        // (and so every card's uuid) would depend on how the card-data reads interleave.
+        for (const player of this.getPlayers()) {
+            await player.initialiseAsync();
+        }
 
         this.state.allCards = this.getPlayers().reduce<GameObjectId<Card>[]>(
             (cards, player) => {
