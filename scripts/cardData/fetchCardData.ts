@@ -31,6 +31,7 @@ import type { IApiCard, IApiPrinting, IApiRelation } from './officialApi';
 import { fetchPrintingsAsync, PrintingType } from './officialApi';
 import type { ICardPatch, PatchableCardFields } from './patches';
 import { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats } from './patches';
+import { skipUnfinishedPreviews } from './unfinishedPreviews';
 import { addMockCards } from '../mockdata';
 import { computeCardDataHash } from '../cardDataHash';
 
@@ -665,7 +666,7 @@ async function mainAsync() {
 
     console.log('downloading card printings');
     const allPrintings = (await Promise.all([PrintingType.Original, PrintingType.Reprint].map(fetchPrintingsAsync))).flat();
-    const printings = filterKnownSets(allPrintings, report);
+    const printings = skipUnfinishedPreviews(filterKnownSets(allPrintings, report), report.notes);
     console.log(`downloaded ${allPrintings.length} printings (${printings.length} in known sets)`);
 
     const rankOf = buildSetRanker(printings);
