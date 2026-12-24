@@ -1437,13 +1437,26 @@ export class Game extends EventEmitter {
         const actionPhaseSteps = this.buildActionPhaseSteps(rollbackEntryPoint);
         const regroupPhaseSteps = this.buildRegroupPhaseSteps(rollbackEntryPoint);
 
-        this.pipeline.initialise([
+        const roundSteps: IStep[] = [
             ...roundStartStep,
             ...actionPhaseSteps,
             ...regroupPhaseSteps,
             new SimpleStep(this, () => this.roundEnded(), 'roundEnded'),
             new SimpleStep(this, () => this.beginRound(), 'beginRound')
-        ]);
+        ];
+
+        if (isRollback) {
+            // the pipeline was cleared for the rollback, so nothing is running
+            this.pipeline.initialise(roundSteps);
+            return;
+        }
+
+        // A new round starts from inside the 'beginRound' step. Queue its steps to run after that step: pushed
+        // straight onto the pipeline they would sit above it, and the pipeline would pop the first of them (the
+        // OnBeginRound window) unrun when the 'beginRound' step finished.
+        for (const step of roundSteps) {
+            this.queueStep(step);
+        }
     }
 
     /**
