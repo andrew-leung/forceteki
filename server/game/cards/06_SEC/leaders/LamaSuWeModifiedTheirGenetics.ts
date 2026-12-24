@@ -39,7 +39,9 @@ export default class LamaSuWeModifiedTheirGenetics extends LeaderUnitCard {
                     title: 'Deal 1 damage to that unit',
                     immediateEffect: abilityHelper.immediateEffects.damage({
                         amount: 1,
-                        target: ifYouDoContext.target.parentCard
+                        // The unit the upgrade was played on. Not the upgrade's parent card: if the uniqueness rule
+                        // has just defeated the played copy, it is attached to nothing, but it was still played.
+                        target: ifYouDoContext.events[0]?.playCardContext?.target ?? []
                     })
                 });
             },
