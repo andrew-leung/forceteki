@@ -56,6 +56,63 @@ describe('Lama Su, We Modified Their Genetics', function() {
             });
         });
 
+        describe('Lama Su\'s leader side ability with a second copy of a unique upgrade', function () {
+            beforeEach(async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['blade-of-talzin#a-gift-of-shadows'],
+                        leader: 'lama-su#we-modified-their-genetics',
+                        base: 'echo-base',
+                        groundArena: [{ card: 'wampa', upgrades: ['blade-of-talzin#a-gift-of-shadows'] }, 'battlefield-marine'],
+                    },
+                });
+
+                const { context } = contextRef;
+                const blades = context.player1.findCardsByName('blade-of-talzin#a-gift-of-shadows');
+                context.bladeInHand = blades.find((blade) => blade.zoneName === 'hand');
+                context.bladeInPlay = blades.find((blade) => blade.zoneName === 'groundArena');
+            });
+
+            it('deals 1 damage to the unit the upgrade was played on when the uniqueness rule defeats the played copy', function () {
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.lamaSu);
+                context.player1.clickPrompt('Play an upgrade from your hand on a friendly non-Vehicle unit. It costs 1 resource less. If you do, deal 1 damage to that unit.');
+                context.player1.clickCard(context.bladeInHand);
+                context.player1.clickCard(context.battlefieldMarine);
+
+                expect(context.player1).toBeAbleToSelectExactly([context.bladeInHand, context.bladeInPlay]);
+                context.player1.clickCard(context.bladeInHand);
+
+                expect(context.player2).toBeActivePlayer();
+                expect(context.bladeInHand).toBeInZone('discard', context.player1);
+                expect(context.battlefieldMarine).toHaveExactUpgradeNames([]);
+                expect(context.battlefieldMarine.damage).toBe(1);
+                expect(context.wampa).toHaveExactUpgradeNames(['blade-of-talzin#a-gift-of-shadows']);
+                expect(context.wampa.damage).toBe(0);
+            });
+
+            it('deals 1 damage to the unit the upgrade was played on when the uniqueness rule defeats the other copy', function () {
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.lamaSu);
+                context.player1.clickPrompt('Play an upgrade from your hand on a friendly non-Vehicle unit. It costs 1 resource less. If you do, deal 1 damage to that unit.');
+                context.player1.clickCard(context.bladeInHand);
+                context.player1.clickCard(context.battlefieldMarine);
+
+                expect(context.player1).toBeAbleToSelectExactly([context.bladeInHand, context.bladeInPlay]);
+                context.player1.clickCard(context.bladeInPlay);
+
+                expect(context.player2).toBeActivePlayer();
+                expect(context.bladeInPlay).toBeInZone('discard', context.player1);
+                expect(context.battlefieldMarine).toHaveExactUpgradeNames(['blade-of-talzin#a-gift-of-shadows']);
+                expect(context.battlefieldMarine.damage).toBe(1);
+                expect(context.wampa).toHaveExactUpgradeNames([]);
+                expect(context.wampa.damage).toBe(0);
+            });
+        });
+
         describe('Lama Su\'s Unit side ability', function() {
             beforeEach(async function() {
                 await contextRef.setupTestAsync({
