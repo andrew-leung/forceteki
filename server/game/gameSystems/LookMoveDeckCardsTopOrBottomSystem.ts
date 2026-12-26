@@ -29,10 +29,13 @@ export class LookMoveDeckCardsTopOrBottomSystem<TContext extends AbilityContext 
         const player = this.getSingleTarget(target);
         const deckLength = player.drawDeck.length;
 
-        if (deckLength > 0) {
-            // context.player is looking at target's deck, which is always hidden information
-            context.game.snapshotManager.setRequiresConfirmationToRollbackCurrentSnapshot(context.player.id);
+        // A card that lets the player choose either deck (Watchful) can resolve on an empty one: there is nothing to look at
+        if (deckLength === 0) {
+            return;
         }
+
+        // context.player is looking at target's deck, which is always hidden information
+        context.game.snapshotManager.setRequiresConfirmationToRollbackCurrentSnapshot(context.player.id);
 
         if (deckLength === 1) {
             const lookAtEvent = new LookAtSystem({

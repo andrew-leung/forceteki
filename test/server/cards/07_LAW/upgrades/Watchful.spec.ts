@@ -139,5 +139,48 @@ describe('Watchful', function() {
                 expect(context.player2).toBeActivePlayer();
             });
         });
+
+        describe('Watchful\'s ability, when only one deck is empty,', function() {
+            beforeEach(function () {
+                return contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: [{ card: 'imperial-dark-trooper', upgrades: ['watchful'] }],
+                        deck: [],
+                    },
+                    player2: {
+                        groundArena: ['battlefield-marine'],
+                        deck: ['daring-raid', 'open-fire', 'overwhelming-barrage']
+                    }
+                });
+            });
+
+            it('has no effect when the empty deck is chosen', function () {
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.imperialDarkTrooper);
+                context.player1.clickCard(context.p2Base);
+                expect(context.player1).toHaveEnabledPromptButtons(['Your deck', 'Opponent\'s deck']);
+                context.player1.clickPrompt('Your deck');
+
+                // Nothing to look at, and the opponent's deck is untouched
+                expect(context.daringRaid).toBeInZone('deck', context.player2);
+                expect(context.player2.deck.length).toBe(3);
+                expect(context.player2).toBeActivePlayer();
+            });
+
+            it('still lets the player look at the other deck', function () {
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.imperialDarkTrooper);
+                context.player1.clickCard(context.p2Base);
+                context.player1.clickPrompt('Opponent\'s deck');
+
+                expect(context.player1).toHaveExactSelectableDisplayPromptCards([context.daringRaid]);
+                context.player1.clickDisplayCardPromptButton(context.daringRaid.uuid, 'bottom');
+                expect(context.daringRaid).toBeInBottomOfDeck(context.player2, 1);
+                expect(context.player2).toBeActivePlayer();
+            });
+        });
     });
 });
